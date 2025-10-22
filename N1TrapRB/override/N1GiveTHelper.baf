@@ -1,0 +1,139 @@
+
+IF
+  Class(Player6, 205)
+THEN
+  RESPONSE #100
+    ApplySpellRES("N1RTR1", Player6)
+    ApplySpellRES("N1RTR2", Player6)
+//    ApplySpellRES("N1RTR11", Player6)
+//    ApplySpellRES("N1RTR12", Player6)
+    Continue()
+END
+IF 
+  CheckStatGT(Player6, 9, 137)
+  !Kit(Player6, 16394)
+  Class(Player6, 205)
+THEN
+  RESPONSE #100
+    ApplySpellRES("N1NTR1", Player6)
+    Continue()
+END
+IF 
+  CheckStatGT(Player6, 24, 137)
+  !Kit(Player6, 16394)
+  Class(Player6, 205)
+THEN
+  RESPONSE #100
+    ApplySpellRES("N1NTR1", Player6)
+    Continue()
+END
+IF 
+  CheckStatGT(Player6, 49, 137)
+  !Kit(Player6, 16394)
+  Class(Player6, 205)
+THEN
+  RESPONSE #100
+    ApplySpellRES("N1NTR1", Player6)
+    Continue()
+END
+IF 
+  CheckStatGT(Player6, 74, 137)
+  !Kit(Player6, 16394)
+  Class(Player6, 205)
+THEN
+  RESPONSE #100
+    ApplySpellRES("N1NTR1", Player6)
+    Continue()
+END
+IF 
+  CheckStatGT(Player6, 99, 137)
+  !Kit(Player6, 16394)
+  Class(Player6, 205)
+THEN
+  RESPONSE #100
+    ApplySpellRES("N1NTR2", Player6)
+    Continue()
+END
+IF 
+  CheckStatGT(Player6, 129, 137)
+  !Kit(Player6, 16394)
+  Class(Player6, 205)
+THEN
+  RESPONSE #100
+    ApplySpellRES("N1NTR2", Player6)
+    Continue()
+END
+IF 
+  CheckStatGT(Player6, 159, 137)
+  !Kit(Player6, 16394)
+  Class(Player6, 205)
+THEN
+  RESPONSE #100
+    ApplySpellRES("N1NTR2", Player6)
+    Continue()
+END
+IF 
+  CheckStatGT(Player6, 189, 137)
+  !Kit(Player6, 16394)
+  Class(Player6, 205)
+THEN
+  RESPONSE #100
+    ApplySpellRES("N1NTR1", Player6)
+    Continue()
+END
+IF 
+  CheckStatGT(Player6, 219, 137)
+  !Kit(Player6, 16394)
+  Class(Player6, 205)
+THEN
+  RESPONSE #100
+    ApplySpellRES("N1NTR2", Player6)
+    Continue()
+END
+IF 
+  CheckStatGT(Player6, 249, 137)
+  !Kit(Player6, 16394)
+  Class(Player6, 205)
+THEN
+  RESPONSE #100
+    ApplySpellRES("N1NTR2", Player6)
+    Continue()
+END
+IF 
+  CheckStatGT(Player6, 269, 137)
+  !Kit(Player6, 16394)
+  Class(Player6, 205)
+THEN
+  RESPONSE #100
+    ApplySpellRES("N1NTR1", Player6)
+    Continue()
+END
+IF 
+  CheckStatGT(Player6, 289, 137)
+  !Kit(Player6, 16394)
+  Class(Player6, 205)
+THEN
+  RESPONSE #100
+    ApplySpellRES("N1NTR2", Player6)
+    Continue()
+END
+IF 
+  CheckStatGT(Player6, 309, 137)
+  !Kit(Player6, 16394)
+  Class(Player6, 205)
+THEN
+  RESPONSE #100
+    ApplySpellRES("N1NTR1", Player6)
+    Continue()
+END
+
+IF 
+  CheckStatGT(Player6, 329, 137)
+  !Kit(Player6, 16394)
+  Class(Player6, 205)
+THEN
+  RESPONSE #100
+    ApplySpellRES("N1NTR2", Player6)
+    Continue()
+END
+

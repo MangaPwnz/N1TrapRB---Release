@@ -1,0 +1,27 @@
+
+INCLUDE "%mf%/lib/cd_level_select-o-matic.tpa"
+/*
+LAF new_pro
+	INT_VAR repetitions = 1 trigger = 155 aoe = 256 frequency = 90 effect = 1 flags = 77+BIT10 animation = 0x0 // aoe = 155
+	STR_VAR name = "N1P%shortName%" sound = "RNG_M01" path_name = "bddark15.PRO"
+	RET PROJ_TARGET_BOTH = pro_id
+END
+ */
+INCLUDE "%mf%/lib/1400RemoveTrapsOnRestCreate2da.tpa" // Creates the 2da file for the component in case it's installed later. The ids are added as the traps are created, in new_pro.
+
+INCLUDE "%mf%/lib/createPoisonTrap.tpa"
+INCLUDE "%mf%/lib/createHolyTrap.tpa"
+INCLUDE "%mf%/lib/createStinkTrap.tpa"
+INCLUDE "%mf%/lib/createShredderTrap.tpa"
+INCLUDE "%mf%/lib/createColdTrap.tpa"
+INCLUDE "%mf%/lib/createSmokeTrap.tpa"
+
+
+INCLUDE "%mf%/lib/useBasicTrap.tpa"
+
+// (Currently doesn't do anything) INCLUDE "%mf%/lib/trapThrowing.tpa"  // Requires useBasicTrap. But 90% doesn't have to be loaded after.
+
+INCLUDE "%mf%/lib/N1CreateAddTrapScript.tpa"
+INCLUDE "%mf%/lib/N1UpdateSetSnareDescription.tpa"
+
+//COMPILE "%mf%/sc/n1test.baf"

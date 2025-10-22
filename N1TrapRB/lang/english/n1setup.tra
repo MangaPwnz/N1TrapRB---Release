@@ -1,0 +1,23 @@
+@1000="Trap Rebalancing - Core Component"
+
+@1100="Modify set snare gain per level"
+@1101="No change. They gain set snare as normal (overpowered)"
+@1102="Thieves no longer gain original traps."
+@1103="Thieves gain a few additional uses of the new snares instead. (Recommended)"
+
+
+@1200="Aura cleansing and guaranteed set snare (Required for Core component)"
+@1201="Both (Recommended)"
+@1202="Guaranteed set snare only"
+@1203="Aura cleansing only"
+@1204="None"
+
+
+@1300="More skill points per level"
+@1301="5 points"
+@1302="7 points"
+@1303="10 points"
+
+
+@1400="Remove traps on rest. (Recommended)"
+

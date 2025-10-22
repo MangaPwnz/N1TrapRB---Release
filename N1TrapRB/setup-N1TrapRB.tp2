@@ -1,0 +1,132 @@
+BACKUP "N1TrapRB/backup"
+AUTHOR "N1 (Reach me: See README #5 KNOWN ISSUES / BUG REPORTING)"
+
+AUTO_EVAL_STRINGS
+
+ALWAYS
+	INCLUDE "N1TrapRB/lib/always.tpa"
+	OUTER_SPRINT BGFORGE_LIB_DIR "%mf%/lib/bgforge"
+  	INCLUDE ~%BGFORGE_LIB_DIR%/main.tpa~
+END
+
+// MODDER
+// 	setup_tra warn
+// 	area_variables warn
+// 	missing_extern warn
+// 	missing_resref warn
+// 	ict2_actions warn
+// 	missing_eval none
+// 	overwriting_file none
+// 	fun_args warn
+
+VERSION 1.0
+LANGUAGE
+    "English"
+    "English"
+    "N1TrapRB/lang/english/n1setup.tra"
+    "N1TrapRB/lang/english/n1TrapRB.tra"
+
+////////// Components //////////
+
+/* -------------------------------------------------------------------------- */
+/*                   Aura Cleansing And Automatic Set Traps                   */
+/* -------------------------------------------------------------------------- */
+
+
+BEGIN @1201 DESIGNATED 1201
+SUBCOMPONENT @1200
+WITH_SCOPE BEGIN
+	OUTER_SET setTrapBonus = 1
+	OUTER_SET auraCleansing = 1
+	INCLUDE "%mf%/lib/1200AuraCleansing.tpa"
+END
+
+BEGIN @1202 DESIGNATED 1202
+SUBCOMPONENT @1200
+WITH_SCOPE BEGIN
+	OUTER_SET setTrapBonus = 1
+	OUTER_SET auraCleansing = 0
+	INCLUDE "%mf%/lib/1200AuraCleansing.tpa"
+END
+
+BEGIN @1203 DESIGNATED 1203
+SUBCOMPONENT @1200
+WITH_SCOPE BEGIN
+	OUTER_SET setTrapBonus = 0
+	OUTER_SET auraCleansing = 1
+	INCLUDE "%mf%/lib/1200AuraCleansing.tpa"
+END
+
+BEGIN @1204 DESIGNATED 1204
+SUBCOMPONENT @1200
+WITH_SCOPE BEGIN
+	OUTER_SET setTrapBonus = 0
+	OUTER_SET auraCleansing = 0
+	INCLUDE "%mf%/lib/1200AuraCleansing.tpa"
+END
+
+/* ----------------------------- Core Component ----------------------------- */
+
+
+BEGIN @1000 DESIGNATED 100
+REQUIRE_PREDICATE
+	MOD_IS_INSTALLED "setup-N1TrapRB.tp2" 1201 ||
+	MOD_IS_INSTALLED "setup-N1TrapRB.tp2" 1202 ||
+	MOD_IS_INSTALLED "setup-N1TrapRB.tp2" 1203 ||
+	MOD_IS_INSTALLED "setup-N1TrapRB.tp2" 1204
+	~Requires component "Aura cleansing and guaranteed set snare"~
+	//(component1200Installed = 1)
+//REQUIRE_COMPONENT "setup-N1TrapRB.tp2" 300
+INCLUDE "%mf%/lib/coreComponent.tpa"
+
+/* ----------------------- Change Trap Gain Per Level ----------------------- */
+
+
+
+BEGIN @1101 DESIGNATED 1101
+REQUIRE_COMPONENT "setup-N1TrapRB.tp2" 100 ~This requires "Trap Rebalancing - Core Component" to be installed~
+SUBCOMPONENT @1100
+// Leave traps as they are
+
+BEGIN @1102 DESIGNATED 1102
+SUBCOMPONENT @1100
+WITH_SCOPE BEGIN
+	OUTER_SPRINT trapChoice "remove"
+	INCLUDE "%mf%/lib/1100traps.tpa"
+END
+
+BEGIN @1103 DESIGNATED 1103
+SUBCOMPONENT @1100
+WITH_SCOPE BEGIN
+	OUTER_SPRINT trapChoice "gain"
+	INCLUDE "%mf%/lib/1100traps.tpa"
+END
+
+/* ---------------------------- More Skill Points --------------------------- */
+BEGIN @1301 DESIGNATED 1301
+SUBCOMPONENT @1300
+WITH_SCOPE BEGIN
+	OUTER_SET extraPoints = 5
+	INCLUDE "%mf%/lib/1300MoreSkillPoints.tpa"
+END
+
+
+BEGIN @1302 DESIGNATED 1302
+SUBCOMPONENT @1300
+WITH_SCOPE BEGIN
+	OUTER_SET extraPoints = 7
+	INCLUDE "%mf%/lib/1300MoreSkillPoints.tpa"
+END
+
+BEGIN @1303 DESIGNATED 1303
+SUBCOMPONENT @1300
+WITH_SCOPE BEGIN
+	OUTER_SET extraPoints = 10
+	INCLUDE "%mf%/lib/1300MoreSkillPoints.tpa"
+END
+
+/* -------------------------- Remove Traps On Rest -------------------------- */
+
+BEGIN @1400 DESIGNATED 1400
+REQUIRE_COMPONENT "setup-N1TrapRB.tp2" 100 ~This requires "Trap Rebalancing - Core Component" to be installed~
+INCLUDE "%mf%/lib/1400RemoveTrapsOnRest.tpa"

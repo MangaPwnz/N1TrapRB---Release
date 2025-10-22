@@ -1,0 +1,56 @@
+/**
+ * This is the code for component 1100, change traps gained per level.
+ * */
+
+WITH_SCOPE BEGIN
+
+DEFINE_ACTION_FUNCTION changeTraps
+    STR_VAR fileName = null
+BEGIN
+    ACTION_IF ("%trapChoice%" STRING_EQUAL "gain") BEGIN
+        ACTION_DEFINE_ARRAY newTrapsArray BEGIN
+            "****      "
+            "GA_N1TR1  "
+            "GA_N1TR2  "
+            "GA_N1TR2  "
+            "****      "
+            "****      "
+        END
+    END
+    ACTION_IF ("%trapChoice%" STRING_EQUAL "remove") BEGIN
+        ACTION_DEFINE_ARRAY newTrapsArray BEGIN
+            "****      "
+        END
+    END
+
+
+
+    COPY_EXISTING "%fileName%.2da" override //"%mf%/2da/N1ThiefTest.2da" override
+        SET matchIndex = 0
+        SET i = 0
+        WHILE (matchIndex > "-1") BEGIN
+            SET matchIndex = INDEX_BUFFER ("GA_SPCL412" (matchIndex+1))
+
+            PATCH_IF (matchIndex > "-1") BEGIN
+                PATCH_IF (VARIABLE_IS_SET $newTrapsArray("%i%")) THEN BEGIN
+                    WRITE_EVALUATED_ASCII matchIndex $newTrapsArray("%i%") (10)
+                END ELSE BEGIN
+                    WRITE_EVALUATED_ASCII matchIndex "****      " (10)
+                END
+            END
+            SET ++i
+        END
+END
+
+
+/* ---------------------------- Create The Array ---------------------------- */
+
+        LAF getThiefKits RET_ARRAY abilityFiles = allAbilityFiles END
+        ACTION_PHP_EACH abilityFiles AS key => value BEGIN
+            PRINT "%key% = %value%" //CT
+            LAUNCH_ACTION_FUNCTION changeTraps STR_VAR fileName = "%key%" END
+        END
+
+
+
+END

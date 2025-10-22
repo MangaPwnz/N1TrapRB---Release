@@ -1,0 +1,4 @@
+
+COPY "%mf%/spl/N1CLT.spl" override
+    WRITE_ASCII (0x9a + FX_resource) "N1CLT" (8)
+COPY "%mf%/2da/N1CLT.2DA" override

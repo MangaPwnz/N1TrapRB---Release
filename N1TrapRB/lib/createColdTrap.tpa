@@ -1,0 +1,93 @@
+
+////////////////// Cold Trap ////////////////
+
+WITH_SCOPE BEGIN
+
+OUTER_SET duration = "-1" // Does nothing
+OUTER_SET levelSkip = 4
+OUTER_SET maxLevel = level_cap
+OUTER_SET saveBase = 0 // A penalty of 0
+OUTER_SPRINT shortName "Col"
+
+/* ----------------------------- New Projectile ----------------------------- */
+
+LAF new_pro
+    INT_VAR trigger = 256 aoe = 300 repetitions = 1 frequency = 9
+        animation = 0
+        flags = (BIT4 + BIT11) // BIT4 = Secondary Projectile. BIT11 = Cone-shaped
+        effect = 11 // Cone of Cold
+    STR_VAR name = "N1P%shortName%2" path_name = "N1PCol2.PRO" pro_model = "" sound = ""
+    RET cone_pro_id = pro_id
+END
+
+LAF new_pro
+    INT_VAR trigger = 256 aoe = 256 repetitions = 5 frequency = 90
+        exp_projectile = cone_pro_id // New Cone of Cold
+        flags = (77 + BIT15) // BIT14 = delay. BIT15 = single target
+    STR_VAR name = "N1P%shortName%" sound = ""
+    RET pro_id = pro_id
+END
+
+
+
+/* -------------------------------- Set Trap -------------------------------- */
+COPY "%mf%/spl/N1SetTrapTemplate.spl" "override/N1T%shortName%.spl"
+    SAY NAME1 @204
+    SAY UNIDENTIFIED_DESC @205
+    WRITE_ASCII 0x3a "SPWI503B" (8) // Change the icon that's... somewhere to Cone of Cold
+    WRITE_ASCII 0x76 "SPWI503B" (8) // Change the icon for innate to Cone of Cold
+
+
+// Set the resource.
+    GET_OFFSET_ARRAY myArray SPL_V10_HEADERS
+    PHP_EACH myArray AS arIndex => arOffset BEGIN //Cycle through "Spell ability"
+        GET_OFFSET_ARRAY2 myArray2 arOffset 0x6a 4 0x1e 2 0x20 2 0x30
+        PHP_EACH myArray2 AS arIndex2 => arOffset2 BEGIN //Cycle through "Spell ability effects"
+                WRITE_ASCII (FX_resource + arOffset2) "N1T%shortName%2" (8)
+        END
+    END
+
+/* -------------------------- Saves And Base Damage ------------------------- */
+COPY "%mf%/spl/N1T%shortName%2.spl" override
+    SAY NAME1 ""
+// Create the headers for the new SPL.
+    LPF CD_LEVEL_SELECT-O-MATIC
+        INT_VAR step_size = levelSkip
+    END
+
+
+
+// Change the values.
+    GET_OFFSET_ARRAY myArray SPL_V10_HEADERS
+    SET loops = 0
+    PHP_EACH myArray AS arIndex => arOffset BEGIN //Cycle through "Spell ability"
+        //WRITE_SHORT (arOffset + 0x10) (levelSkip*(loops) + 1) // Writes minimum level
+        WRITE_SHORT (arOffset + 0x26) pro_id // Set the projectile
+        GET_OFFSET_ARRAY2 myArray2 arOffset 0x6a 4 0x1e 2 0x20 2 0x30
+
+        PHP_EACH myArray2 AS arIndex2 => arOffset2 BEGIN //Cycle through "Spell ability effects"
+                WRITE_BYTE (arOffset2 + FX_resistance) 1
+            PATCH_IF (SHORT_AT arOffset2) = OPCODE_hp_damage BEGIN // Set the damage
+                WRITE_SHORT (FX_min_level + arOffset2) 4*(loops + 1)
+                WRITE_SHORT (FX_max_level + arOffset2) 1
+                //WRITE_LONG (FX_parameter1 + arOffset2) (loops + 1)
+                //WRITE_LONG (arOffset2 + FX_save_bonus) "-%loops%"
+            END
+            PATCH_IF (SHORT_AT arOffset2) = OPCODE_immunity_to_spell_or_item_no_feedback BEGIN
+                WRITE_ASCII (FX_resource + arOffset2) "N1T%shortName%2"
+            END
+
+            PATCH_PRINT "OPCODE_movement_mod %OPCODE_movement_mod%"
+            PATCH_IF (SHORT_AT arOffset2) = OPCODE_movement_mod BEGIN
+                PATCH_PRINT "OPCODE_movement_mod %OPCODE_movement_mod% %loops%"
+                WRITE_LONG (FX_parameter1 + arOffset2) 30 // percent speed.
+                WRITE_LONG (FX_parameter2 + arOffset2) 2 // mode is in percent.
+                WRITE_SHORT (FX_resistance + arOffset2) 3
+                WRITE_SHORT (FX_timing + arOffset2) 0 //TIMING_duration_ticks // Instant
+                WRITE_LONG (FX_duration + arOffset2) 1 // 15 ticks = 1 second.
+            END
+        END
+        ++loops
+    END
+
+END

@@ -1,0 +1,13 @@
+
+OUTER_SET stringIndex = RESOLVE_STR_REF ("SET TRAPS: A Thief's skill in disarming traps allows <PRO_HIMHER> to create snares of <PRO_HISHER> own.")
+
+ACTION_GET_STRREF stringIndex setTrapText
+
+OUTER_SPRINT setTrapTextNew @800
+
+OUTER_SPRINT setTrapText "%setTrapText%%setTrapTextNew%"
+
+PRINT "%setTrapText%" //CT
+
+STRING_SET_EVALUATE stringIndex "%setTrapText%"
+

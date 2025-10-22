@@ -1,0 +1,25 @@
+
+
+
+// TEST
+// ChangeStat(O:Object*,I:Stat*Stats,I:Value*,I:Modifier*Statmod)
+// CheckStatGT(O:Object*,I:Value*,I:StatNum*Stats)
+
+
+
+// TEST END
+
+IF
+  CheckStatLT(Player1, 100, 137)
+  PartyRested()
+  //!Global("JustRested", "GLOBAL", 1)
+THEN
+  RESPONSE #100
+    ApplySpellRES("N1RTR", Player1)
+    ApplySpellRES("N1NTR", Player1)
+    //ReallyForceSpellRES("D5XCRSH",Myself)  // No such index
+    SetGlobal("JustRested", "GLOBAL", 1)
+    //ChangeStat(Player1,28,133,11)
+    DisplayString(Player1, @6)
+    Continue()
+END

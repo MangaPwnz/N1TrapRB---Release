@@ -1,0 +1,26 @@
+COPY "%mf%/spl/N1Basic.spl" "override/N1Tr11.spl"
+    SAY NAME1 @1
+    SAY UNIDENTIFIED_DESC @2
+    LPF ALTER_SPELL_EFFECT INT_VAR match_opcode = 214 // Select Spell/Nahal's
+        STR_VAR resource = "N1Tr1" //2da file name
+    END
+    LPF ALTER_SPELL_HEADER INT_VAR range=10 END
+
+COPY "%mf%/spl/N1Advanced.spl" "override/N1Tr12.spl"
+    SAY NAME1 @3
+    SAY UNIDENTIFIED_DESC @4
+    LPF ALTER_SPELL_EFFECT INT_VAR match_opcode = 214 // Select Spell/Nahal's
+        STR_VAR resource = "N1Tr1" //2da file name
+    END
+    LPF ALTER_SPELL_HEADER INT_VAR range=10 END
+
+COPY "%mf%/spl/N1RTr.spl" "override/N1RTr11.spl" //Removes the Trap
+	WRITE_ASCII 0xae "N1Tr11" (8)
+COPY "%mf%/spl/N1RTr.spl" "override/N1RTr12.spl" //Removes the Trap
+	WRITE_ASCII 0xae "N1Tr12" (8)
+
+COPY "%mf%/spl/N1NTr.spl" "override/N1NTr11.spl"
+	WRITE_ASCII 0xae "N1Tr11" (8)
+
+COPY "%mf%/spl/N1NTr.spl" "override/N1NTr12.spl"
+	WRITE_ASCII 0xae "N1Tr12" (8)

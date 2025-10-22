@@ -1,0 +1,68 @@
+WITH_SCOPE BEGIN
+
+OUTER_SET duration = "-1" // Coded in the projectile, changing it here does nothing. repetitions*frequency/15
+OUTER_SET levelSkip = 4
+OUTER_SET maxLevel = level_cap
+OUTER_SET saveBase = 1 // Modifier = saveBase at level 1.
+OUTER_SPRINT shortName "Stin"
+
+/* ------------------------------- Projectile ------------------------------- */
+    LAF new_pro
+        INT_VAR repetitions = 4 trigger = 256 aoe = 256 frequency = 90 effect = 1 // aoe = 155
+        STR_VAR name = "n1P%shortName%" sound = "EFF_M31C"
+        RET pro_id = pro_id
+    END
+
+    COPY_EXISTING "n1P%shortName%.pro" nowhere
+        WRITE_BYTE 0x218 191 // Color
+        WRITE_ASCII 0x228 "SPCLOUDS" (8) // Projectile animation; set snare model.
+        WRITE_ASCII 0x238 "ARE_M02" (8) // Sets sound.
+        WRITE_LONG 0x240 84 // Extended Flags; Start+Repeat scattering and unknown. Mimics the spell.
+        WRITE_BYTE 0x217 254 // Explosion effect; Custom cause that's what the real stinking cloud uses.
+
+    // COPY_EXISTING "projectl.ids" nowhere
+    //     COUNT_2DA_COLS cols
+    //     COUNT_2DA_ROWS cols rows
+
+    //     READ_2DA_ENTRY rows+"-1" 0 cols projectileId //Reading the last row results in no value. WEIRDLY this sets projectileId = "projectileId"
+    //     projectileId = projectileId + 1
+    // APPEND "projectl.ids" "%projectileId% n1P%shortName%"
+
+/* -------------------------------- Set Trap -------------------------------- */
+COPY "%mf%/spl/n1SetTrapTemplate.spl" "override/n1T%shortName%.spl"
+    SAY NAME1 @102
+    SAY UNIDENTIFIED_DESC @103
+    WRITE_ASCII 0x3a "SPWI213B" (8) // Change the icon that's... somewhere
+    WRITE_ASCII 0x76 "SPWI213B" (8) // Change the icon for innate
+    GET_OFFSET_ARRAY myArray SPL_V10_HEADERS
+
+// Set the resource.
+    PHP_EACH myArray AS arIndex => arOffset BEGIN //Cycle through "Spell ability"
+        GET_OFFSET_ARRAY2 myArray2 arOffset 0x6a 4 0x1e 2 0x20 2 0x30
+        PHP_EACH myArray2 AS arIndex2 => arOffset2 BEGIN //Cycle through "Spell ability effects"
+                WRITE_ASCII (FX_resource + arOffset2) "n1T%shortName%2" (8)
+        END
+    END
+
+
+/* ------------------------------ Actual Spell ------------------------------ */
+    COPY_EXISTING "%mf%/spl/N1T%shortName%2.spl" "override" // Actually the cloud duration is in the projectile part.
+        WRITE_SHORT 0x98 pro_id // Writes projectile to the first header.
+
+        LPF CD_LEVEL_SELECT-O-MATIC INT_VAR step_size = levelSkip END
+
+        SET loops = 0
+        FOR(i = 1; i <= maxLevel; i = i + levelSkip) BEGIN // Change the save bonus.
+            LPF ALTER_EFFECT
+                INT_VAR
+                    match_opcode = 39
+                    header = loops // Target only the i:th header.
+                    power = 0
+                    resist_dispel = 0
+                    duration = 9
+                    savebonus = saveBase - loops
+            END
+            SET ++loops
+        END
+
+END

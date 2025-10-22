@@ -1,0 +1,70 @@
+
+////////////////// Holy Trap ////////////////
+
+WITH_SCOPE BEGIN
+
+OUTER_SET duration = 18 // Coded in the .spl, changing it here does nothing.
+OUTER_SET levelSkip = 4
+OUTER_SET maxLevel = level_cap
+OUTER_SET saveBase = 1 // modifier  at level 1 = saveBase.
+OUTER_SPRINT shortName "Hol"
+
+/* ----------------------------- New Projectile ----------------------------- */
+LAF new_pro
+    INT_VAR trigger = 205 aoe = 256 // 136
+    STR_VAR name = "n1P%shortName%" sound = "EFF_M36"
+    RET pro_id = pro_id
+END
+
+/* -------------------------------- Set Trap -------------------------------- */
+COPY "%mf%/spl/n1SetTrapTemplate.spl" "override/n1T%shortName%.spl"
+    SAY NAME1 @200
+    SAY UNIDENTIFIED_DESC @201
+    WRITE_ASCII 0x3a "SPWI324B" (8) // Change the icon that's... somewhere to skull trap
+    WRITE_ASCII 0x76 "SPWI324B" (8) // Change the icon for innate to skull trap
+    GET_OFFSET_ARRAY myArray SPL_V10_HEADERS
+
+    PHP_EACH myArray AS arIndex => arOffset BEGIN //Cycle through "Spell ability"
+        GET_OFFSET_ARRAY2 myArray2 arOffset 0x6a 4 0x1e 2 0x20 2 0x30
+        PHP_EACH myArray2 AS arIndex2 => arOffset2 BEGIN //Cycle through "Spell ability effects"
+            //PATCH_IF (SHORT_AT arOffset2) = 177 BEGIN // #146 = cast spell.
+                WRITE_ASCII (FX_resource + arOffset2) "n1T%shortName%2" (8)
+            //END
+        END
+    END
+
+/* -------------------------- Saves And Base Damage ------------------------- */
+COPY "%mf%/spl/n1T%shortName%2.spl" override
+    LPF CD_LEVEL_SELECT-O-MATIC
+        INT_VAR step_size = levelSkip
+    END
+
+    GET_OFFSET_ARRAY myArray SPL_V10_HEADERS
+    SET loops = 0
+    PHP_EACH myArray AS arIndex => arOffset BEGIN //Cycle through "Spell ability"
+        WRITE_SHORT (arOffset + 0x10) (levelSkip*(loops) + 1)
+        WRITE_SHORT (arOffset + 0x26) pro_id // Set the projectile
+        GET_OFFSET_ARRAY2 myArray2 arOffset 0x6a 4 0x1e 2 0x20 2 0x30
+
+        PHP_EACH myArray2 AS arIndex2 => arOffset2 BEGIN //Cycle through "Spell ability effects"
+            PATCH_IF (SHORT_AT arOffset2) = OPCODE_immunity_to_spell_or_item_no_feedback OR (SHORT_AT arOffset2) = 324 BEGIN // Protection from resource, and Immunity to resource and Message, respectively. Used to make sure non-undeads don't get hit.
+                WRITE_ASCII (FX_resource + arOffset2) "N1T%shortName%2" (8) // Protection from.
+                // The duration for the undead's protection from further instances of this is set directly in the file.
+            END
+            PATCH_IF (SHORT_AT arOffset2) = OPCODE_hp_damage BEGIN // Set the damage
+                WRITE_BYTE (arOffset2 + FX_timing) 0
+                WRITE_SHORT (FX_min_level + arOffset2) 6
+                WRITE_SHORT (FX_max_level + arOffset2) (loops + 1)
+                WRITE_LONG (FX_parameter1 + arOffset2) 3
+            END
+            PATCH_IF (SHORT_AT arOffset2) = 177 OR (SHORT_AT arOffset2) = 185 BEGIN // EFF File or Hold Creature.
+                WRITE_LONG (FX_save_bonus + arOffset2) saveBase - loops
+                WRITE_LONG (FX_save_type + arOffset2) (BIT0 + BIT24)
+                WRITE_BYTE (arOffset2 + FX_timing) 0
+            END
+
+        END
+        ++loops
+    END
+
+END

@@ -1,0 +1,208 @@
+
+
+ACTION_DEFINE_ASSOCIATIVE_ARRAY logOf BEGIN
+
+    1=>0
+    2=>1
+    4=>2
+    8=>3
+    16=>4
+    32=>5
+    64=>6
+    128=>7
+    256=>8
+    512=>9
+    1024=>10
+    2048=>11
+
+END
+
+/*
+Consider adding:
+    Shadow (10c)
+*/
+/***
+ * Creates a new projectile by copying an existing one.
+ * It adds the appropriate entry to the last row or projectl.ids (so it can be accessed by other things)
+ * It also copies the file to the override folder.
+ * flags = 13 is the same, but affects both. 77 Is the default
+ *
+ */
+
+// Appends TEXT to the file specified in PATH.
+// addRow = 1 prepends the row number to TEXT.
+DEFINE_DIMORPHIC_FUNCTION append2da
+    INT_VAR addRow = 1
+    STR_VAR path = null text = null
+    RET row
+    BEGIN
+
+    COPY_EXISTING "%path%" nowhere
+        COUNT_2DA_COLS cols
+        COUNT_2DA_ROWS cols row
+        SPRINT entry ""
+        PATCH_IF addRow BEGIN
+
+
+            READ_2DA_ENTRY row 0 cols entry //Reading the last row results in no value. WEIRDLY this sets pro_id = "pro_id"
+            SPRINT entry "%entry% "
+        END
+
+        SPRINT text "%entry%%text%"
+        APPEND "%path%" "%text%"
+
+END
+
+DEFINE_ACTION_FUNCTION new_pro
+    INT_VAR repetitions = 1 flags = (77 + BIT14) animation = 0x0400 trigger = 175 aoe = 225 frequency = 90 effect = 255
+        exp_projectile = 79 // Default is invisible/none
+        extended_flags = 0
+    STR_VAR path = "%mf%/pro/" path_name="N1Tmp.pro" name = null pro_model = "trapgr" sound = "EFF_M36B" fire_sound = ""
+        impact_sound = ""
+    RET pro_id name
+    BEGIN
+
+    COPY_EXISTING "missile.ids" nowhere
+        COUNT_2DA_ROWS 0 rows
+        PATCH_PRINT "rows> %rows%"
+        READ_2DA_ENTRY rows+"-1" 0 0 missile_id
+    missile_id = missile_id + 1
+    APPEND "missile.ids" "%missile_id% %name%" UNLESS "%missile_id%"
+
+    COPY_EXISTING "projectl.ids" nowhere
+        COUNT_2DA_COLS cols
+        COUNT_2DA_ROWS cols rows
+
+        READ_2DA_ENTRY rows+"-1" 0 cols pro_id //Reading the last row results in no value. WEIRDLY this sets pro_id = "pro_id"
+    pro_id = pro_id + 1
+    APPEND "projectl.ids" "%pro_id% %name%"
+    APPEND "N1CLT.2DA" "%name%               %pro_id%"
+
+    OUTER_SET pro_id = pro_id + 1
+    ACTION_IF "%path%" STRING_EQUAL "" THEN BEGIN
+        COPY_EXISTING "%path%%path_name%" "override/%name%.pro"
+            WRITE_LONG 0x2c extended_flags // Flags in the PRO file for ALL projectiles.
+            WRITE_ASCII 0x10 "%fire_sound%" (8)
+            WRITE_ASCII 0x18 "%impact_sound%" (8)
+
+            WRITE_BYTE 0x216 repetitions // Set number of repetitions. Which hopefully = rounds
+            WRITE_ASCII 0x104 "%pro_model%" (8) // Projectile animation; set snare model.
+            WRITE_SHORT 0x200 flags // Flags; visible, trigger by condition, delayed trigger, enemies only.
+            WRITE_SHORT 0x204 trigger // Trap Size/trigger radius
+            WRITE_SHORT 0x206 aoe // Explosion radius
+            WRITE_ASCII 0x208 "%sound%" (8) // Explosion sound.
+            WRITE_SHORT 0x210 frequency // Explosion frequency and delay.
+            WRITE_SHORT 0x212 animation // I think this is the projectile appearance. But it's not!
+            WRITE_SHORT 0x21a exp_projectile // Explosion Projectile
+            WRITE_BYTE 0x217 effect // Can give the explosion effect in e.g. fireball, cloudkill and web.
+    END
+    ELSE BEGIN
+        COPY "%path%%path_name%" "override/%name%.pro"
+            WRITE_LONG 0x2c extended_flags // Flags in the PRO file for ALL projectiles.
+            WRITE_ASCII 0x10 "%fire_sound%" (8)
+            WRITE_ASCII 0x18 "%impact_sound%" (8)
+
+            WRITE_BYTE 0x216 repetitions // Set number of repetitions. Which hopefully = rounds
+            WRITE_ASCII 0x104 "%pro_model%" (8) // Projectile animation; set snare model.
+            WRITE_SHORT 0x200 flags // Flags; visible, trigger by condition, delayed trigger, enemies only.
+            WRITE_SHORT 0x204 trigger // Trap Size/trigger radius
+            WRITE_SHORT 0x206 aoe // Explosion radius
+            WRITE_ASCII 0x208 "%sound%" (8) // Explosion sound.
+            WRITE_SHORT 0x210 frequency // Explosion frequency and delay.
+            WRITE_SHORT 0x212 animation // I think this is the projectile appearance. But it's not!
+            WRITE_SHORT 0x21a exp_projectile // Explosion Projectile
+            WRITE_BYTE 0x217 effect // Not sure
+    END
+
+
+END
+
+
+/* -------------------------------------------------------------------------- */
+/*                                   Set Var                                  */
+/* -------------------------------------------------------------------------- */
+
+// IMPORTANT: %script%.bcs MUST exist in the override folder by the time this function is called. It will not throw an error if it doesn't.
+// Sets the first variable equal to the second one.
+DEFINE_ACTION_FUNCTION set_var INT_VAR patch_start = 1 max_lt = 64 start_value = 0
+    STR_VAR script=null script2 = "" name1=null scope1=null name2=null scope2=null
+BEGIN
+    ACTION_IF patch_start BEGIN
+        OUTER_SPRINT scriptText
+~IF
+//  OnCreation()
+    True()
+THEN
+  RESPONSE #100
+    SetGlobal("%name1%", "%scope1%", %start_value%)
+    Continue()
+END
+~
+        OUTER_SPRINT tempText ""
+
+        OUTER_FOR (i = 1; i <= $logOf(64); ++i) BEGIN
+            OUTER_SET power = 2**(i+"-1")
+            OUTER_SPRINT tempText
+~IF
+//  OnCreation()
+  BitCheck("%name2%", "%scope2%", %power%)
+THEN
+  RESPONSE #100
+    IncrementGlobal("%name1%", "%scope1%", %power%)
+    Continue()
+END
+~
+            OUTER_SPRINT scriptText "%scriptText%%tempText%"
+        END
+        //EXTEND_BOTTOM "%mf%/override/%script%.BCS" "%mf%/sc/%script%.baf"
+        //EXTEND_TOP "%mf%/override/%script%.baf" "%mf%/sc/%script%.baf"
+        PRINT "%scriptText%"
+
+        COPY "%mf%/sc/n1Empty.baf" "%mf%/override/%script%.baf"
+            WRITE_ASCII 0x0 "%scriptText%"
+            //WRITE_FILE 0x0 "%mf%/sc/n1test.baf"
+        EXTEND_TOP "%script%.bcs" "%mf%/override/%script%.baf"
+
+
+        //DECOMPILE_BCS_TO_BAF "%mf%/override/%script%.baf"
+    END
+END
+
+
+/* -------------------------------------------------------------------------- */
+/*                                GetThiefKits                                */
+/* -------------------------------------------------------------------------- */
+// Returns all thief kits (including modded ones). Values include an unkitted thief.
+DEFINE_ACTION_FUNCTION getThiefKits
+    RET_ARRAY allAbilityFiles allKitNames
+BEGIN
+    COPY_EXISTING "kitlist.2da" nowhere
+        PATCH_DEFINE_ASSOCIATIVE_ARRAY allAbilityFiles BEGIN
+            "CLABTH01" => 1
+        END
+        PATCH_DEFINE_ASSOCIATIVE_ARRAY allKitNames BEGIN
+            "THIEF" => 1
+        END
+        SET col = 0
+        COUNT_2DA_COLS COL_COUNT
+        //COL_COUNT += 1
+        COUNT_2DA_ROWS COL_COUNT ROW_COUNT
+        SET CLASS_THIEF = 4
+        SET CLASS_COL = 8
+        SET ABILITIES_COL = 5
+        SET NAME_COL = 1
+        //READ_2DA_ENTRIES_NOW "_#_#_#read_kitlist" COL_COUNT
+        PATCH_PRINT "(OUTSIDE) %COL_COUNT% - %ROW_COUNT% - ENTRY %entry%" //CT
+        FOR(row = 1; row < ROW_COUNT; ++row)BEGIN
+            READ_2DA_ENTRY row CLASS_COL COL_COUNT entry
+            PATCH_PRINT "%COL_COUNT% - %ROW_COUNT% - ENTRY %entry%" //CT
+            //READ_2DA_ENTRY_FORMER row CLASS_COL entry
+            PATCH_IF (entry = CLASS_THIEF) BEGIN
+                READ_2DA_ENTRY row ABILITIES_COL COL_COUNT abilityFile
+                READ_2DA_ENTRY row NAME_COL COL_COUNT kitName
+                SPRINT $allAbilityFiles("%abilityFile%") 1
+                SPRINT $allKitNames("%kitName%") 1
+            END
+
+        END
+END

@@ -1,0 +1,6 @@
+IF
+  BitCheck("Var2", "scop2",1)
+THEN
+  RESPONSE #100
+    IncrementGlobal("Var1", "scope1", 1)
+END

@@ -1,0 +1,17 @@
+PRINT "PRE copying"
+COPY "%mf%/spl/N1SetTrapTemplateTemplate.spl" "%mf%/spl/N1SetTrapTemplate.spl"
+
+    GET_OFFSET_ARRAY myArray SPL_V10_HEADERS
+    PHP_EACH myArray AS arIndex => arOffset BEGIN //Cycle through "Spell ability"
+        GET_OFFSET_ARRAY2 myArray2 arOffset 0x6a 4 0x1e 2 0x20 2 0x30
+        PHP_EACH myArray2 AS arIndex2 => arOffset2 BEGIN //Cycle through "Spell ability effects"
+            PATCH_IF (SHORT_AT (arOffset2 + FX_opcode)) = 277 BEGIN
+                PATCH_PRINT "--SetTrapTrue" //CT
+                WRITE_BYTE (arOffset2 + FX_probability1) 100*setTrapBonus // 0 or 100
+            END
+            PATCH_IF (SHORT_AT (arOffset2 + FX_opcode)) = OPCODE_aura_cleansing BEGIN
+                WRITE_BYTE (arOffset2 + FX_probability1) 100*auraCleansing // 0 or 100
+                PATCH_PRINT "--AuraCleansingTrue" //CT
+            END
+        END
+    END

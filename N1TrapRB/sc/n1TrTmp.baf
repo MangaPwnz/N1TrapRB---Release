@@ -1,0 +1,117 @@
+/*
+
+
+Basic idea:
+
+0. The creature is summoned. Can I make this instant somehow? *important* YES! It's done.
+The script also runs about once per second, which is great!
+
+1.
+If Check for !(n1TrapLimit < X) then RemoveThisCreatureAndCancelScript("error message") end
+
+2.
+
+
+
+Template for setting New = Stored.
+For i = 1, 2, 4, 8, ...
+IF
+  BitCheck("Stored", S:Area*, i)
+THEN
+  IncrementGlobal("New", "GLOBALS", i)
+END
+
+*/
+
+IF
+  !Global("n1runOnce", "LOCALS", 1)
+  LOS(NearestEnemyOf(LastSummonerOf()), 30)
+THEN
+  RESPONSE #100
+    Kill(Myself())
+    DisplayString(LastSummonerOf(), @6)
+END
+
+// Set variable loop here. Make sure to add onCreation... maybe. Should be fine! Or not. It needs to be reduced as well. Which requires *setting* rather than simply decrementing. Or maybe it doesn't. As long as I decrement the local variable at the end, and update it at the start, I think it'll be fine.
+
+// If not possible I could decrement it at the end and use a conditional IF !Die() THEN doNothing() END To restart the script before it checks the decrementing at the end.
+
+// Check for max traps
+    IF
+        !Global("n1runOnce", "LOCALS", 1)
+    THEN
+    RESPONSE #100
+        SetGlobal("n1MaxTraps", "GLOBAL", 3) // --RT
+        SetTokenGlobal("n1CurrentTraps","GLOBAL", "n1CurrentTraps")
+        SetTokenGlobal("n1MaxTraps","GLOBAL", "n1MaxTraps")
+        Continue()
+    END
+
+    IF
+      !Global("n1runOnce", "LOCALS", 1)
+      GlobalsGT("n1CurrentTraps", "n1MaxTraps") // !LT needed because the variable is increased after this.
+    THEN
+      RESPONSE #100
+        Kill(Myself())
+        DisplayString(LastSummonerOf(), @5)
+        Continue()
+    END
+
+
+IF
+  !Global("n1runOnce", "LOCALS", 1)
+THEN
+  RESPONSE #100
+    IncrementGlobal("n1CurrentTrapsArea", MYAREA, 1)
+    SetGlobalTimer("n1TrapTimer", "LOCALS", 28794) // 28800 is 8 hours. Should ensure death before resting finishes
+    Continue()
+END
+
+
+
+
+
+
+IF
+  LOS(NearestEnemyOf(Myself()), 14)
+THEN
+  RESPONSE #100
+    // Use a proper spell function to EXPLODE.
+    ReallyForceSpellRES("SPCL411", Myself())
+    DisplayString(Myself(), @2)
+    Kill(Myself())
+    Continue()
+  RESPONSE #100
+    // Use a proper spell function to EXPLODE.
+    Kill(Myself())
+    ReallyForceSpellRES("SPCL411", Myself())
+    //  ForceSpellRES("SPWI304", Myself, 10) Didn't work sadly. Tested with casting time 0, mage class, lvl 6
+    DisplayString(LastSummonerOf(), @3)
+    Continue()
+END
+
+// Die on expired timer, and on death.
+    IF
+      GlobalTimerExpired("n1TrapTimer", "LOCALS")
+      !Die()
+    THEN
+      RESPONSE #100
+        Kill(Myself())
+        Continue()
+    END
+
+    IF
+      Die()
+    THEN
+      RESPONSE #100
+        IncrementGlobal("n1CurrentTrapsArea", "MYAREA", -1)
+        Continue()
+    END
+
+    IF
+        !Global("n1runOnce", "LOCALS", 1)
+    THEN
+    RESPONSE #100
+        SetGlobal("n1runOnce", "LOCALS", 1) // --RT
+        Continue()
+    END

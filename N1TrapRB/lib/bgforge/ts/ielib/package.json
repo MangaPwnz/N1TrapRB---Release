@@ -1,0 +1,13 @@
+{
+	"name": "ielib",
+	"version": "0.1.2",
+	"type": "module",
+	"scripts": {},
+	"dependencies": {},
+	"devDependencies": {},
+	"keywords": [
+        "Infinity Engine",
+        "Baldur's Gate",
+        "WeiDU"
+    ]
+}

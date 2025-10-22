@@ -1,0 +1,122 @@
+
+////////////////// Poison Trap ////////////////
+
+WITH_SCOPE BEGIN
+
+OUTER_SET duration = 18
+OUTER_SET levelskip = 4
+OUTER_SET maxLevel = level_cap
+OUTER_SET saveBase = 1 // A penalty of +2
+
+
+/* --------------------------- Add Stoneskin State -------------------------- */
+    LAF append2da
+            INT_VAR addRow = 0
+        STR_VAR
+            path = "SPLPROT.2DA"
+            text = "N1STONESKIN>n                                   88                                         -1                                            3"
+        RET stoneskinId = row
+    END
+
+/* ----------------------------- New Projectile ----------------------------- */
+
+LAF new_pro
+    INT_VAR trigger = 205 aoe = 307 exp_projectile = 2
+    STR_VAR name = "n1PPoi"
+    RET pro_id = pro_id
+END
+
+/* -------------------------------- Set Trap -------------------------------- */
+COPY "%mf%/spl/n1SetTrapTemplate.spl" "override/n1TPoi.spl"
+    SAY NAME1 @100
+    SAY UNIDENTIFIED_DESC @101
+    GET_OFFSET_ARRAY myArray SPL_V10_HEADERS
+
+    PHP_EACH myArray AS arIndex => arOffset BEGIN //Cycle through "Spell ability"
+        GET_OFFSET_ARRAY2 myArray2 arOffset 0x6a 4 0x1e 2 0x20 2 0x30
+        PHP_EACH myArray2 AS arIndex2 => arOffset2 BEGIN //Cycle through "Spell ability effects"
+            //PATCH_IF (SHORT_AT arOffset2) = 177 BEGIN // #146 = cast spell.
+                WRITE_ASCII (FX_resource + arOffset2) "n1TPoi2" (8)
+            //END
+        END
+    END
+
+/* -------------------------- Saves And Base Damage ------------------------- */
+COPY "%mf%/spl/n1TPoi2.spl" override
+
+    LPF CD_LEVEL_SELECT-O-MATIC
+        INT_VAR step_size = levelskip
+    END
+
+    GET_OFFSET_ARRAY myArray SPL_V10_HEADERS
+    SET loops = 0
+    PHP_EACH myArray AS arIndex => arOffset BEGIN //Cycle through "Spell ability"
+        WRITE_SHORT (arOffset + 0x10) (levelskip*(loops) + 1)
+        WRITE_SHORT (arOffset + 0x26) pro_id
+        GET_OFFSET_ARRAY2 myArray2 arOffset 0x6a 4 0x1e 2 0x20 2 0x30
+        PHP_EACH myArray2 AS arIndex2 => arOffset2 BEGIN //Cycle through "Spell ability effects"
+
+            PATCH_IF (SHORT_AT arOffset2) = OPCODE_immunity_to_spell_or_item_no_feedback BEGIN // #318 = Protection from resource (includes spells)
+                WRITE_LONG (FX_parameter2 + arOffset2) stoneskinId
+            END
+            PATCH_IF (SHORT_AT arOffset2) = 326 BEGIN // #146 = cast spell.
+                WRITE_ASCII (FX_resource + arOffset2) "N1PoiSp" (8) // Spell to cast
+                WRITE_LONG (FX_save_type + arOffset2) (BIT2 BOR BIT24) // Sets Save vs Death AND bypass mirror image.
+                WRITE_LONG (FX_save_bonus + arOffset2) saveBase + "-%loops%"
+            END
+            PATCH_IF (SHORT_AT arOffset2) = OPCODE_hp_damage BEGIN // Set the damage
+                WRITE_SHORT (FX_min_level + arOffset2) 4
+                WRITE_SHORT (FX_max_level + arOffset2) (loops + 1)
+                WRITE_LONG (FX_parameter1 + arOffset2) 0
+            END
+
+        END
+        ++loops
+    END
+
+OUTER_SET loops = 0
+
+/* ------------------------- Poison Effect Strength ------------------------- */
+/*
+OUTER_FOR (level = 1; level <= maxLevel; level = level + levelskip) BEGIN
+    OUTER_SET loops = loops + 1
+    COPY "%mf%/spl/n1Poi.eff" "override/n1Poi%level%.eff"
+        WRITE_LONG 0x1c 2 // Seconds between ticks
+        WRITE_LONG 0x60 0+1*loops // the amount of damage dealt per tick.
+    // Bugged. This removes a copy at level 13 EVEN THOUGH a change happens. BUT_ONLY
+
+END
+ */
+/* ---------------- The Poison Spell Which Applies The Effect --------------- */
+COPY "%mf%/spl/n1PoiSp.spl" override
+
+    LPF CD_LEVEL_SELECT-O-MATIC
+        INT_VAR step_size = levelskip
+    END
+
+    GET_OFFSET_ARRAY myArray SPL_V10_HEADERS
+    SET loops = 0
+    PHP_EACH myArray AS arIndex => arOffset BEGIN //Cycle through "Spell ability"
+        SET levelRequirement = (levelskip*(loops) + 1)
+        WRITE_SHORT (arOffset + 0x10) levelRequirement
+        GET_OFFSET_ARRAY2 myArray2 arOffset 0x6a 4 0x1e 2 0x20 2 0x30
+
+        SET delayedDamageIndex = 1 // Keeps track of whether we're in the 1st, 2nd or 3rd poison damage instance.
+        PHP_EACH myArray2 AS arIndex2 => arOffset2 BEGIN //Cycle through "Spell ability effects"
+            PATCH_IF (SHORT_AT arOffset2) = OPCODE_hp_damage BEGIN // #12 = Damage.
+                WRITE_BYTE (FX_timing + arOffset2) 4 // Delay/permanent
+                WRITE_SHORT (FX_min_level + arOffset2) 6
+                WRITE_SHORT (FX_max_level + arOffset2) (loops + 1)
+                WRITE_LONG (FX_parameter1 + arOffset2) 0
+                WRITE_SHORT (FX_duration + arOffset2) delayedDamageIndex * (duration/3)
+                SET ++delayedDamageIndex
+            END
+            PATCH_IF (SHORT_AT arOffset2) = 321 BEGIN // #321 = Removal: Effects specified by Resource
+                WRITE_ASCII (FX_resource + arOffset2) "n1PoiSp" (8)
+                WRITE_SHORT (FX_timing + arOffset2) 0 // Limited duration.
+            END
+        END
+        ++loops
+    END
+
+END

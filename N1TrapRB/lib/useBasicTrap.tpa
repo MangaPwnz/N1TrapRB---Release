@@ -1,0 +1,39 @@
+
+
+
+COPY "%mf%/2da/N1Basic.2da" "override/N1Tr1.2da"
+COPY "%mf%/spl/N1Basic.spl" "override/N1Tr1.spl"
+    SAY NAME1 @1
+    SAY UNIDENTIFIED_DESC @2
+    WRITE_ASCII 0x3a "SPWI420B" (8) // Change the icon that's... somewhere to...
+    WRITE_ASCII 0x76 "SPWI420B" (8) // Change the icon for innate to...
+    LPF ALTER_SPELL_EFFECT INT_VAR match_opcode = 214 // Select Spell/Nahal's
+        STR_VAR resource = "N1Tr1" //2da file name
+    END
+
+
+COPY "%mf%/2da/N1Advanced.2da" "override/N1Tr2.2da"
+COPY "%mf%/spl/N1Advanced.spl" "override/N1Tr2.spl"
+    SAY NAME1 @3
+    SAY UNIDENTIFIED_DESC @4
+    WRITE_ASCII 0x3a "SPWI710B" (8) // Change the icon that's... somewhere to...
+    WRITE_ASCII 0x76 "SPWI710B" (8) // Change the icon for innate to...
+    LPF ALTER_SPELL_EFFECT INT_VAR match_opcode = 214 // Select Spell/Nahal's
+        STR_VAR resource = "N1Tr2" //2da file name
+    END
+
+COPY "%mf%/spl/N1RTr.spl" "override/N1RTr1.spl" //Removes the Trap
+	WRITE_ASCII 0xae "N1Tr1" (8)
+COPY "%mf%/spl/N1RTr.spl" "override/N1RTr2.spl" //Removes the Trap
+	WRITE_ASCII 0xae "N1Tr2" (8)
+
+
+COPY "%mf%/spl/N1NTr.spl" "override/N1NTr1.spl" //Gives the new trap
+	WRITE_ASCII 0xae "N1Tr1" (8)
+    SAY NAME1 ""
+
+
+
+COPY "%mf%/spl/N1NTr.spl" "override/N1NTr2.spl"
+	WRITE_ASCII 0xae "N1Tr2" (8)
+    SAY NAME1 ""

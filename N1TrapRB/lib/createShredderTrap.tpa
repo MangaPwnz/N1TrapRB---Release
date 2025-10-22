@@ -1,0 +1,77 @@
+
+////////////////// Shredder Trap ////////////////
+
+WITH_SCOPE BEGIN
+
+OUTER_SET duration = 30 // +6 seconds per level
+OUTER_SET levelSkip = 4
+OUTER_SET maxLevel = level_cap
+OUTER_SET saveBase = 0 // A penalty of 0
+OUTER_SPRINT shortName "Shr"
+
+/* ----------------------------- New Projectile ----------------------------- */
+LAF new_pro
+    INT_VAR trigger = 205 aoe = 350 frequency = 30 // 170
+    STR_VAR name = "n1P%shortName%"
+    RET pro_id = pro_id
+END
+
+/* -------------------------------- Set Trap -------------------------------- */
+COPY "%mf%/spl/n1SetTrapTemplate.spl" "override/n1T%shortName%.spl"
+    SAY NAME1 @202
+    SAY UNIDENTIFIED_DESC @203
+    WRITE_ASCII 0x3a "SPPR725C" (8) // Change the icon that's... somewhere to skull trap
+    WRITE_ASCII 0x76 "SPPR725C" (8) // Change the icon for innate to skull trap
+    GET_OFFSET_ARRAY myArray SPL_V10_HEADERS
+
+// Set the resource.
+    PHP_EACH myArray AS arIndex => arOffset BEGIN //Cycle through "Spell ability"
+        GET_OFFSET_ARRAY2 myArray2 arOffset 0x6a 4 0x1e 2 0x20 2 0x30
+        PHP_EACH myArray2 AS arIndex2 => arOffset2 BEGIN //Cycle through "Spell ability effects"
+                WRITE_ASCII (FX_resource + arOffset2) "n1T%shortName%2" (8)
+        END
+    END
+
+/* -------------------------- Saves And Base Damage ------------------------- */
+COPY "%mf%/spl/n1T%shortName%2.spl" override
+// Create the headers for the new SPL.
+    LPF CD_LEVEL_SELECT-O-MATIC
+        INT_VAR step_size = levelSkip
+    END
+
+// Change the values.
+    GET_OFFSET_ARRAY myArray SPL_V10_HEADERS
+    SET loops = 0
+    PHP_EACH myArray AS arIndex => arOffset BEGIN //Cycle through "Spell ability"
+        //WRITE_SHORT (arOffset + 0x10) (levelSkip*(loops) + 1) // Writes minimum level
+        WRITE_SHORT (arOffset + 0x26) pro_id // Set the projectile
+        GET_OFFSET_ARRAY2 myArray2 arOffset 0x6a 4 0x1e 2 0x20 2 0x30
+
+        PHP_EACH myArray2 AS arIndex2 => arOffset2 BEGIN //Cycle through "Spell ability effects"
+                WRITE_BYTE (arOffset2 + FX_resistance) 0
+            PATCH_IF
+                (SHORT_AT arOffset2) = 86 OR
+                (SHORT_AT arOffset2) = 87 OR
+                (SHORT_AT arOffset2) = 88 OR
+                (SHORT_AT arOffset2) = 89
+                BEGIN // Protection from resource, and Immunity to resource and Message, respectively. Used to make sure non-undeads don't get hit.
+                WRITE_LONG (arOffset2 + FX_parameter1) "-25"
+                WRITE_LONG (arOffset2 + FX_duration) duration + 6 * loops
+                WRITE_BYTE (arOffset2 + FX_target) 2
+            END
+            PATCH_IF (SHORT_AT arOffset2) = OPCODE_hp_damage BEGIN // Set the damage
+                WRITE_SHORT (FX_min_level + arOffset2) 8
+                WRITE_SHORT (FX_max_level + arOffset2) (loops + 1)
+                WRITE_LONG (FX_parameter1 + arOffset2) 1 // (loops + 1)
+                WRITE_LONG (arOffset2 + FX_save_bonus) 0 // "-%loops%"
+                WRITE_LONG (arOffset2 + FX_save_type) (BIT0 + BIT24) // "-%loops%"
+            END
+            PATCH_IF (SHORT_AT arOffset2) = 321 BEGIN // Remove effects by resource.
+                WRITE_ASCII (FX_resource + arOffset2) "N1T%shortName%2" (8) // Protection from.
+            END
+
+        END
+        ++loops
+    END
+
+END

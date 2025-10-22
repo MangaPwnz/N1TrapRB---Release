@@ -1,0 +1,17 @@
+
+LAF getThiefKits RET_ARRAY kitNames = allKitNames END
+
+COPY_EXISTING "THIEFSKL.2da" "override"
+    COUNT_2DA_COLS COL_COUNT
+    COUNT_2DA_ROWS COL_COUNT ROW_COUNT
+    SET LEVEL_POINTS_COL = 2
+    SET CLASS_COL = 0
+    FOR(row = 0; row < ROW_COUNT; ++row) BEGIN
+        READ_2DA_ENTRY row LEVEL_POINTS_COL COL_COUNT points
+        READ_2DA_ENTRY row CLASS_COL COL_COUNT class
+        PATCH_IF VARIABLE_IS_SET $kitNames("%class%") AND ($kitNames("%class%") = 1) BEGIN
+            SET_2DA_ENTRY row LEVEL_POINTS_COL COL_COUNT points + extraPoints
+        END
+
+
+    END

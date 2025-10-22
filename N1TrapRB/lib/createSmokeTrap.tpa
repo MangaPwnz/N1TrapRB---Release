@@ -1,0 +1,150 @@
+WITH_SCOPE BEGIN
+
+/* -------------------------------- Preamble -------------------------------- */
+OUTER_SET duration = "5" // Sets duration for invisibility
+OUTER_SET levelSkip = 4
+OUTER_SET maxLevel = 17
+OUTER_SET saveBase = 0 // A penalty of 0
+OUTER_SPRINT shortName "Smo"
+
+//COPY "%mf%/other/BDDARKA.BAM" override
+//COPY "%mf%/other/BDDARKX.VVC" override
+COPY "%mf%/spl/N1Invis.EFF" override
+
+/* ------------------------------- Projectile ------------------------------- */
+
+
+    LAF new_pro
+        INT_VAR repetitions = 1 trigger = 0 aoe = 0 frequency = 0 effect = 255 animation = 0x0 flags = 0 // aoe = 155
+            extended_flags = BIT3 //EEonly This projectile will hit immediately
+        STR_VAR name = "N1P%shortName%B" sound = ""
+            path_name = "N1SmokeBomb.PRO" //Used for the bomb (exp proj) that's fired from the inital trap.
+            pro_model = "STNKCLDD"
+        RET pro_id_bomb = pro_id
+    END
+
+    COPY_EXISTING "N1P%shortName%B.PRO" override // Turn it into a single target projectile.
+        WRITE_SHORT 0x8 2
+
+    LAF new_pro
+        INT_VAR repetitions = 1 trigger = 128 aoe = 128 frequency = 0 effect = 255 flags = 77+BIT14+BIT15 animation = 0x0 // aoe = 155
+            exp_projectile = pro_id_bomb
+        STR_VAR name = "N1P%shortName%" //path_name = "bddark15.PRO"
+            sound = ""
+        RET pro_id_trap = pro_id
+    END
+
+    LAF new_pro
+        INT_VAR repetitions = 10 trigger = 256 aoe = 256 frequency = 45 effect = 254
+            flags = BIT10 // Draw animation, idk what it does but original has it.
+            animation = 0 // aoe = 155
+            extended_flags = BIT3 //EEonly This projectile will hit immediately
+        STR_VAR name = "N1P%shortName%C" sound = "" // This already has an impact sound. The sound argument here will be looped.
+            path_name = "bddark15.PRO"
+            pro_model = "" // Doesn't do anything since this one is cast in melle (after the projectile pro_id_trap hits)
+            fire_sound = "TRA_07"
+        RET pro_id_smoke = pro_id
+    END
+
+    LAF new_pro
+        INT_VAR repetitions = 1 trigger = 256 aoe = 256 frequency = 0 effect = 255 animation = 0x0 flags = 0 // aoe = 155
+            extended_flags = BIT3 //EEonly This projectile will hit immediately
+            exp_projectile = 1 // None. Hits instantly
+        STR_VAR name = "N1P%shortName%I" sound = ""
+            path = "" path_name = "N1P%shortName%.PRO"
+            pro_model = ""
+        RET pro_id_invis = pro_id
+    END
+
+/* -------------------------------- Set Trap -------------------------------- */
+COPY "%mf%/spl/N1SetTrapTemplate.spl" "override/N1T%shortName%.spl"
+    SAY NAME1 @104
+    SAY UNIDENTIFIED_DESC @105
+    WRITE_ASCII 0x3a "SPWI810B" (8) // Change the icon that's... somewhere to...
+    WRITE_ASCII 0x76 "SPWI810B" (8) // Change the icon for innate to...
+    GET_OFFSET_ARRAY myArray SPL_V10_HEADERS
+
+// Set the resource.
+    PHP_EACH myArray AS arIndex => arOffset BEGIN //Cycle through "Spell ability"
+        GET_OFFSET_ARRAY2 myArray2 arOffset 0x6a 4 0x1e 2 0x20 2 0x30
+        PHP_EACH myArray2 AS arIndex2 => arOffset2 BEGIN //Cycle through "Spell ability effects"
+                WRITE_ASCII (FX_resource + arOffset2) "N1T%shortName%2" (8)
+        END
+    END
+
+/* ------------------------------- Trap Spell ------------------------------ */
+    COPY_EXISTING "%mf%/spl/N1T%shortName%2.spl" "override" //
+        WRITE_SHORT 0x98 pro_id_trap // Writes projectile to the first header.
+        // The resource names are in the .spl
+        SAY NAME1 @104
+        SAY UNIDENTIFIED_DESC @105
+
+        //LPF CD_LEVEL_SELECT-O-MATIC INT_VAR step_size = levelSkip END
+/* Problematic because I have two opcode 326 with different resources... Hardcoded int the .SPL atm.
+        FOR(i = 0; i < maxLevel/levelSkip; ++i ) BEGIN // Change the save bonus. --TODO The formula doesn't work if maxLevel%levelskip=0
+            LPF ALTER_EFFECT
+                INT_VAR
+                    match_opcode = 326
+                    power = 0
+                    resist_dispel = 0
+                STR_VAR
+                    resource = "N1T%shortName%C"
+            END
+        END
+ */
+/* ------------------------------- Cloud Spell ------------------------------ */
+    COPY_EXISTING "%mf%/spl/N1%shortName%C.spl" "override" // Actually the cloud duration is in the projectile part.
+        WRITE_SHORT 0x98 pro_id_smoke // Writes projectile to the first header.
+        SAY NAME1 ""
+
+        LPF CD_LEVEL_SELECT-O-MATIC INT_VAR step_size = levelSkip END
+
+/* ------------------------------- Non-Thief Spell ------------------------------ */
+    COPY_EXISTING "%mf%/spl/N1%shortName%NT.spl" "override"
+        WRITE_SHORT 0x98 79 // Writes projectile to the first header.
+        SAY NAME1 ""
+
+
+        FOR(i = 1; i <= maxLevel; i = i + levelSkip) BEGIN // Remove this resource if it's already applied to prevent stacking.
+            LPF ALTER_EFFECT
+                INT_VAR
+                    match_opcode = 321
+                    power = 0
+                    resist_dispel = 0
+                STR_VAR
+                    resource = "N1%shortName%NT"
+            END
+        END
+
+        LPF CD_LEVEL_SELECT-O-MATIC INT_VAR step_size = levelSkip END
+
+/* ------------------------------- Thief Spells ------------------------------ */
+    COPY_EXISTING "%mf%/spl/N1%shortName%T.spl" "override"
+        WRITE_SHORT 0x98 79 // Writes projectile to the first header.
+        SAY NAME1 ""
+
+        LPF CD_LEVEL_SELECT-O-MATIC INT_VAR step_size = levelSkip END
+
+        SET loops = 0
+        FOR(i = 1; i <= maxLevel; i = i + levelSkip)  BEGIN // Set the probability for the repeatable invisibility.
+            LPF ALTER_EFFECT
+                INT_VAR
+                    match_opcode = 177 // Remove effects by resource
+                    header = loops
+                    power = 0
+                    resist_dispel = 0
+                    probability1 = 14+(1*loops)
+                STR_VAR
+                    resource = "N1Invis"
+            END
+            SET ++loops
+        END
+
+/* ----------------------------- Instant Stealth ---------------------------- */
+    COPY_EXISTING "%mf%/spl/N1%shortName%I.spl" "override" // Actually the cloud duration is in the projectile part.
+        WRITE_SHORT 0x98 pro_id_invis // Writes projectile to the first header.
+        SAY NAME1 ""
+        WRITE_ASCII FX_resource "N1Invis" (8) // The resource name is in the .spl
+
+
+END

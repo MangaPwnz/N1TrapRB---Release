@@ -1,0 +1,30 @@
+ IF
+      OnCreation()
+      !GlobalsLT("n1CurrentTraps", "MaxLimit")
+    THEN
+      RESPONSE #100
+        Kill(Myself())
+        DisplayString(LastSummonerOf(), @5)
+        Continue()
+    END
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
